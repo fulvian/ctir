@@ -24,6 +24,42 @@ export class CTIRProxy {
     this.setupRoutes();
   }
 
+  // Delegation policy: decide when to prefer OpenRouter (even if Claude is available)
+  private applyDelegationPolicy(task: CTIRTask, initialStrategy: string): { strategy: string; model?: string; reason?: string } {
+    try {
+      const enabled = String(process.env.CLAUDE_DELEGATION_ENABLED || 'true') === 'true';
+      if (!enabled) return { strategy: initialStrategy };
+
+      const reservePct = Math.min(Math.max(Number(process.env.CLAUDE_DELEGATION_RESERVE_PERCENT || '0.15'), 0), 0.9); // 0..0.9
+      const minTokens = Math.max(Number(process.env.CLAUDE_DELEGATION_MIN_EST_TOKENS || '2000'), 0);
+      const categories = String(process.env.CLAUDE_DELEGATION_ESCALATE_CATEGORIES || 'ARCHITECTURE_DESIGN,COMPLEX_DEBUGGING,INTEGRATION_WORK,PERFORMANCE_OPT,SECURITY_AUDIT')
+        .split(',').map(s => s.trim()).filter(Boolean);
+
+      const est = (task as any).estimatedTokens || 0;
+      const cat = String(task.category || '');
+
+      // Heuristic: if tokens are large OR category is high-risk, delegate to OpenRouter specialized
+      const highRisk = categories.includes(cat);
+      const large = est >= minTokens;
+
+      if (highRisk || large) {
+        // Map category to specialized strategy
+        let strategy = 'openrouter_prototyping';
+        if (cat === 'ARCHITECTURE_DESIGN' || cat === 'INTEGRATION_WORK') strategy = 'openrouter_technical';
+        else if (cat === 'DOCUMENTATION') strategy = 'openrouter_multilang';
+        else if (cat === 'PERFORMANCE_OPT') strategy = 'openrouter_efficiency';
+        else if (cat === 'SECURITY_AUDIT') strategy = 'openrouter_research';
+
+        return { strategy, reason: highRisk ? 'high_risk_category' : 'large_estimated_tokens' };
+      }
+
+      // Default: keep initial decision
+      return { strategy: initialStrategy };
+    } catch {
+      return { strategy: initialStrategy };
+    }
+  }
+
   setCTIRCore(core: CTIRCore): void {
     this.ctirCore = core;
     
@@ -32,9 +68,10 @@ export class CTIRProxy {
       apiKey: process.env.OPEN_ROUTER_API_KEY || "",
       baseURL: "https://openrouter.ai/api/v1",
       models: {
-        default: "anthropic/claude-3.5-sonnet",
-        longContext: "anthropic/claude-3.5-sonnet",
-        background: "meta-llama/llama-3.1-8b-instruct"
+        // Safe development defaults (free tiers); production can override via env/remote config
+        default: process.env.OPENROUTER_DEFAULT_MODEL || "qwen/qwen-2.5-coder-32b-instruct:free",
+        longContext: process.env.OPENROUTER_LONG_CONTEXT_MODEL || "qwen/qwen-2.5-coder-32b-instruct:free",
+        background: process.env.OPENROUTER_BACKGROUND_MODEL || "qwen/qwen-2.5-coder-32b-instruct:free"
       }
     };
     
@@ -70,6 +107,36 @@ export class CTIRProxy {
         service: 'CTIR Proxy',
         timestamp: new Date().toISOString()
       });
+    });
+
+    // Debug: OpenRouter key presence (masked) and remote health
+    this.app.get('/debug/openrouter', async (req, res) => {
+      try {
+        const raw = (process.env.OPEN_ROUTER_API_KEY || '').trim();
+        const masked = raw ? `${raw.slice(0,4)}…${raw.slice(-4)}` : '';
+        // Try a light-weight models call to verify 401 vs ok
+        let remote: any = { ok: false };
+        if (raw) {
+          try {
+            const r = await fetch('https://openrouter.ai/api/v1/models', {
+              method: 'GET',
+              headers: {
+                'Authorization': `Bearer ${raw}`,
+                'HTTP-Referer': 'https://ctir.dev',
+                'X-Title': 'CTIR Debug'
+              }
+            });
+            remote.ok = r.ok;
+            remote.status = r.status;
+            remote.statusText = r.statusText;
+          } catch (e) {
+            remote.error = e instanceof Error ? e.message : String(e);
+          }
+        }
+        res.json({ present: Boolean(raw), masked, remote });
+      } catch (e) {
+        res.status(500).json({ error: 'debug_failed' });
+      }
     });
 
     // Model indicator endpoint
@@ -270,7 +337,13 @@ export class CTIRProxy {
         // Classify and route
         const enrichedTask = this.classifier.enrich(task);
         const session = this.createMockSession();
-        const decision = this.router.decide(enrichedTask, session);
+        let decision = this.router.decide(enrichedTask, session);
+
+        // Apply delegation policy even if Claude is available (to preserve session budget)
+        const policy = this.applyDelegationPolicy(enrichedTask, decision.strategy);
+        if (policy.strategy !== decision.strategy) {
+          decision = { ...decision, strategy: policy.strategy, reasoning: `Delegation policy: ${policy.reason || 'preserve_budget'}` } as any;
+        }
 
         logger.info('🎯 CTIR Proxy: Routing decision', {
           strategy: decision.strategy,
@@ -327,7 +400,41 @@ export class CTIRProxy {
               reason: recommendedModel.reason
             });
             
-            // Instrada direttamente su OpenRouter senza passare per Claude
+            // Prova un routing specializzato in fallback analizzando il task corrente
+            try {
+              const taskDescription = this.extractTaskDescription(req.body.messages);
+              const task: CTIRTask = {
+                id: `task-${Date.now()}`,
+                description: taskDescription,
+                category: TaskCategory.DOCUMENTATION,
+                complexity: { fileCount: 1, lineCount: 100, contextDeps: 1, domainKnowledge: 1, totalScore: 0.5 },
+                estimatedTokens: this.estimateTokens(req.body.messages)
+              };
+              const enrichedTask = this.classifier.enrich(task);
+              const session = this.createMockSession();
+              const decision = this.router.decide(enrichedTask, session);
+
+              // Aggiorna l'indicatore con la decisione di fallback (specializzata quando possibile)
+              try { this.ctirCore?.getModelIndicator().updateRoutingDecision(decision); } catch {}
+
+              if (decision.strategy.startsWith('openrouter_')) {
+                await this.proxyToOpenRouter(req, res, decision.strategy, decision.model);
+                return;
+              }
+            } catch (e) {
+              logger.warn('Fallback specialized routing failed; using default', { error: e instanceof Error ? e.message : String(e) });
+            }
+
+            // Altrimenti, instrada direttamente su OpenRouter con il modello raccomandato
+            try {
+              this.ctirCore?.getModelIndicator().updateRoutingDecision({
+                strategy: 'openrouter_fallback',
+                model: recommendedModel.model,
+                confidence: 0.6,
+                reasoning: recommendedModel.reason
+              } as any);
+            } catch {}
+
             await this.proxyToOpenRouterDirect(req, res, recommendedModel.model);
             return;
           }
@@ -357,6 +464,16 @@ export class CTIRProxy {
           strategy: decision.strategy,
           task: taskDescription.slice(0, 100) + '...'
         });
+
+        // Aggiorna ModelIndicator con la decisione calcolata
+        try {
+          this.ctirCore?.getModelIndicator().updateRoutingDecision(decision);
+        } catch {}
+
+        // Aggiorna ModelIndicator con la decisione calcolata
+        try {
+          this.ctirCore?.getModelIndicator().updateRoutingDecision(decision);
+        } catch {}
 
         // Route based on decision
         if (decision.strategy === 'claude_direct') {
@@ -476,11 +593,13 @@ export class CTIRProxy {
     logger.info(`🎯 Routing to OpenRouter ${strategy} (${model})`);
     
     try {
+      const apiKey = (process.env.OPEN_ROUTER_API_KEY || "").trim();
+      if (!apiKey) throw new Error('OpenRouter API key not configured');
       // Forward to OpenRouter API
       const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${process.env.OPEN_ROUTER_API_KEY}`,
+          'Authorization': `Bearer ${apiKey}`,
           'Content-Type': 'application/json',
           'HTTP-Referer': 'https://ctir.dev',
           'X-Title': 'CTIR - Claude Task Intelligence Router'
@@ -501,6 +620,15 @@ export class CTIRProxy {
       }
 
       const data = await response.json();
+
+      // Aggiorna indicatore con il modello effettivo
+      try {
+        this.ctirCore?.getModelIndicator().updateRoutingDecision({
+          strategy,
+          model: model || data.model,
+          confidence: 0.7
+        } as any);
+      } catch {}
       
       if (data.choices && data.choices[0] && data.choices[0].message) {
         const text = data.choices[0].message.content ?? '';
@@ -595,7 +723,7 @@ export class CTIRProxy {
     logger.info('🔄 CTIR Proxy: Routing directly to OpenRouter', { model });
     
     try {
-      const apiKey = process.env.OPEN_ROUTER_API_KEY;
+      const apiKey = (process.env.OPEN_ROUTER_API_KEY || "").trim();
       if (!apiKey) {
         throw new Error('OpenRouter API key not configured');
       }
@@ -636,6 +764,15 @@ export class CTIRProxy {
       }
 
       const data = await response.json();
+
+      // Aggiorna indicatore
+      try {
+        this.ctirCore?.getModelIndicator().updateRoutingDecision({
+          strategy: 'openrouter_direct',
+          model: data.model || model,
+          confidence: 0.6
+        } as any);
+      } catch {}
       
       logger.info('✅ CTIR Proxy: OpenRouter response received', {
         model: data.model,
@@ -743,6 +880,15 @@ export class CTIRProxy {
       });
 
       const data = await response.json();
+
+      // Aggiorna indicatore
+      try {
+        this.ctirCore?.getModelIndicator().updateRoutingDecision({
+          strategy: 'claude_direct',
+          model: model,
+          confidence: isSimpleTask ? 0.7 : 0.85
+        } as any);
+      } catch {}
       // Log assistant message to transcript
       try {
         const usage = data.usage || {};

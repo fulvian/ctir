@@ -34,8 +34,19 @@ unset ANTHROPIC_API_KEY 2>/dev/null || true
 unset ANTHROPIC_BASE_URL 2>/dev/null || true
 unset ANTHROPIC_API_URL 2>/dev/null || true
 
-echo "🟢 Modalità MCP-only: avvio Claude con PTY monitorato"
 rm -f "$TS_FILE" "$FALLBACK_FLAG" 2>/dev/null || true
+
+# Se la CLI non ha ANTHROPIC_API_KEY, non può inviare richieste alla API ufficiale.
+# In tal caso partiamo subito con il proxy CTIR (OpenRouter), impostando env coerenti.
+if [[ -z "${ANTHROPIC_API_KEY:-}" ]]; then
+  echo "🟡 Nessuna ANTHROPIC_API_KEY rilevata → avvio diretto con proxy CTIR"
+  export ANTHROPIC_BASE_URL="http://localhost:3001"
+  export ANTHROPIC_API_URL="http://localhost:3001"
+  export ANTHROPIC_API_KEY="ctir-proxy-token"
+  exec claude
+fi
+
+echo "🟢 Modalità MCP-only: avvio Claude con PTY monitorato"
 
 # Avvia 'claude' in PTY e registra l'output su file typescript
 # Compatibilità macOS (BSD script usa -F, non -f)

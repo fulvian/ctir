@@ -46,14 +46,14 @@ Nota: CTIR esegue anche un bootstrap automatico all'avvio. Se mancano i file chi
 
 ## 4) Avvio e utilizzo (Utenti)
 
-### 4.1 Avvio consigliato (footer cc-sessions persistente)
+### 4.1 Avvio consigliato (footer cc-sessions + CTIR, smart)
 Requisito: `tmux` installato (macOS: `brew install tmux`).
 ```bash
-./start-ctir-claude-footer.sh
+./start-claude-footer-smart.sh
 ```
 - Crea una sessione unica con due pane:
-  - Pane superiore: Claude CLI (instradato su CTIR, nessuna API key in shell)
-  - Pane inferiore: statusline cc-sessions + footer CTIR
+  - Pane superiore: Claude CLI in modalità MCP‑only; se scatta il limite 5h, auto‑fallback su CTIR (OpenRouter)
+  - Pane inferiore: statusline cc‑sessions + indicatore CTIR aggiornati ogni 5s
 
 ### 4.2 Avvio senza footer (solo CLI)
 ```bash

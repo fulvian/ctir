@@ -58,12 +58,13 @@ File di riferimento principali:
 
 Avvio con footer cc-sessions (raccomandato):
 - Requisito: `tmux` installato (macOS: `brew install tmux`)
-- Comando unico: `./start-ctir-claude-footer.sh`
-  - Pane superiore: Claude CLI instradato via CTIR (nessuna API key in shell)
-  - Pane inferiore: statusline cc-sessions + footer CTIR aggiornati ogni 5s
+- Comando unico: `./start-claude-footer-smart.sh`
+  - Pane superiore: Claude CLI in modalità MCP‑only con auto‑fallback su CTIR in caso di limite 5h
+  - Pane inferiore: statusline cc‑sessions + indicatore CTIR aggiornati ogni 5s
 
 Alternative (opzionali):
 - `./start-ctir-claude.sh` — avvio senza pannello footer persistente (proxy CTIR abilitato)
+- `./start-claude-smart.sh` — MCP‑only con auto‑fallback CTIR, senza footer persistente
 - `./start-claude-ctir-only.sh` — forza SOLO OpenRouter via proxy (nessuna chiave Anthropic nella shell)
 - `./start-claude-mcp-only.sh` — nessun proxy: usa la sessione ufficiale di Claude Code e aggiungi MCP per agent esterni
 

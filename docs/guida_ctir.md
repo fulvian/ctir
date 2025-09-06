@@ -227,17 +227,17 @@ Ripeti con un plist analogo per `mcp/ctir-ollama-mcp/dist/index.js`.
 
 ## 4) Utilizzo
 
-### 4.1 Avvio consigliato (footer cc-sessions persistente)
+### 4.1 Avvio consigliato (footer cc-sessions + CTIR, smart)
 
 Requisito: `tmux` installato (macOS: `brew install tmux`).
 
 ```bash
-./start-ctir-claude-footer.sh
+./start-claude-footer-smart.sh
 ```
 
 - Crea una sessione unica con due pane:
-  - Pane superiore: Claude CLI instradato via CTIR (nessuna API key nella shell)
-  - Pane inferiore: statusline cc-sessions + footer CTIR aggiornati ogni 5s
+  - Pane superiore: Claude CLI in modalità MCP‑only con auto‑fallback su CTIR in caso di limite 5h
+  - Pane inferiore: statusline cc‑sessions + indicatore CTIR aggiornati ogni 5s
 - Nota: eseguire da un terminale completo (Terminal/iTerm). I terminali integrati (Cursor) spesso non forniscono pty compatibili con tmux.
 
 ### 4.2 Avvio semplice (senza footer persistente)

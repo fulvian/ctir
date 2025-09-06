@@ -24,6 +24,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
       - Al limite, commuta automaticamente al proxy CTIR e rilancia `claude` con `ANTHROPIC_BASE_URL=http://localhost:3001`
       - Compatibilità macOS (gestione automatica del flag `script -F`)
 
+- **Dynamic MCP Guard (sessione ufficiale Claude Code)**
+  - Hook `.claude/hooks/user-messages.py`: quando la stima token è alta, ci si avvicina al limite o la richiesta è “rischiosa”, inietta istruzioni a delegare su `ctir-router-mcp` (`route_task`, `openrouter_chat`).
+  - Parametri configurabili via env (nessuna modifica automatica al tuo `.env`): `CLAUDE_DELEGATION_ENABLED`, `CLAUDE_DELEGATION_RESERVE_PERCENT`, `CLAUDE_DELEGATION_MIN_EST_TOKENS`, `CLAUDE_DELEGATION_ESCALATE_CATEGORIES` (aggiunti in `env.example`).
+
+- **Endpoint diagnostico OpenRouter**
+  - `GET /debug/openrouter`: presenza chiave (mascherata) + stato remoto (ok/401) per debug veloce.
+
 - macOS Keychain secrets hydration for missing env keys
   - `src/utils/secrets.ts` reads `CTIR_CLAUDE_API_KEY` and `CTIR_OPEN_ROUTER_API_KEY` from Keychain on macOS
   - Bootstrap wired in `src/index.ts` via `hydrateSecretsFromOS()`
@@ -225,6 +232,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **UPDATED**: Core engine to use ModernSessionManager instead of old monitoring
 - **UPDATED**: CTIR Proxy to expose cc-sessions management endpoints and improved diagnostics
   
+  - **Delegation policy (preserve budget)**: anche con Claude attivo, è possibile preferire OpenRouter per richieste “pesanti” o di categorie ad alto impatto; `router-simple` esteso con strategie `openrouter_technical|multilang|efficiency|research|prototyping`.
+  
   - **OpenRouter-only (MCP-only) hardening**
     - Rimozione riferimenti operativi a Ollama nel flusso MCP-only
     - `start-claude-mcp-only.sh` aggiornato per mostrare solo `ctir-router-mcp`
@@ -241,6 +250,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **INTEGRATION**: Resolved Claude Code proxy configuration and environment variable setup
 - **CRITICAL FIX**: Resolved API key authentication issues in CTIR Proxy by extracting API key from Authorization header
 - **ROUTING LOGIC**: Fixed complex routing logic conflicts by implementing SimpleRoutingEngine with clean decision tree
+  
+  - **OpenRouter 401/500**: caricamento chiave robusto (trim + fail-fast), default modelli sicuri in dev (`:free`), avvio CTIR con ereditarietà `.env` nello script tmux.
+  - **Indicatore CTIR**: aggiornato in tutti i rami con il modello realmente usato (Claude/OpenRouter), evitando incoerenze visuali nel footer.
 - **CLASSIFIER**: Enhanced TaskClassifier to properly recognize complex tasks (machine learning, AI, algorithms, etc.)
 
 ### Changed

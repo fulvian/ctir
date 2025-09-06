@@ -268,6 +268,7 @@ log_step "Configurazione Claude Code..."
 # Nota: il CLI/SDK ufficiale usa ANTHROPIC_BASE_URL; manteniamo anche ANTHROPIC_API_URL per compatibilità
 export ANTHROPIC_BASE_URL="http://localhost:3001"
 export ANTHROPIC_API_URL="http://localhost:3001"
+export ANTHROPIC_API_KEY="ctir-proxy-token"
 
 log_success "Variabili d'ambiente configurate:"
 echo "  - ANTHROPIC_BASE_URL: $ANTHROPIC_BASE_URL"

@@ -180,6 +180,55 @@ Tasks are:
 If they want to create a task, follow the task creation protocol.
 """
 
+# Dynamic MCP Guard — suggest delegation to OpenRouter via MCP when needed
+def _estimate_tokens(text: str) -> int:
+    try:
+        if tiktoken:
+            enc = tiktoken.get_encoding('cl100k_base')
+            return len(enc.encode(text or ''))
+    except Exception:
+        pass
+    return max(1, len(text or '') // 4)
+
+def _is_high_risk(text: str) -> bool:
+    txt = (text or '').lower()
+    keywords = [
+        'architecture', 'design', 'diagram', 'pattern', 'system',
+        'race condition', 'deadlock', 'leak', 'performance issue', 'segfault',
+        'integrate', 'api', 'webhook', 'oauth', 'third party', 'sdk',
+        'optimize', 'throughput', 'latency', 'memory',
+        'security', 'vulnerability', 'xss', 'sqli', 'auth', 'csrf'
+    ]
+    return any(k in txt for k in keywords)
+
+try:
+    delegation_enabled = os.getenv('CLAUDE_DELEGATION_ENABLED', 'true').lower() == 'true'
+    reserve_pct = float(os.getenv('CLAUDE_DELEGATION_RESERVE_PERCENT', '0.15'))
+    min_est = int(os.getenv('CLAUDE_DELEGATION_MIN_EST_TOKENS', '2000'))
+except Exception:
+    delegation_enabled = True
+    reserve_pct = 0.15
+    min_est = 2000
+
+if delegation_enabled:
+    est = _estimate_tokens(prompt)
+    try:
+        usable = float(usable_percentage)  # defined above when transcript is present
+    except Exception:
+        usable = 0.0
+    if (usable >= (100.0 * (1.0 - max(0.0, min(0.9, reserve_pct))))) or (est >= min_est) or _is_high_risk(prompt):
+        context += """
+[Dynamic MCP Guard]
+To preserve Claude session budget and avoid hitting limits, prefer delegating heavy or long-running subtasks to the MCP server "ctir-router-mcp" using one of these tools:
+- route_task(description, difficulty?, risk?, strategyHint?) → dynamically selects a suitable OpenRouter model
+- openrouter_chat(messages, model?) → call a specific OpenRouter model directly
+
+Guidelines:
+- Keep the main conversation succinct; offload code generation, long analysis, or multi-language output.
+- Use route_task with a brief description of the subtask and add difficulty/risk if helpful.
+- Summarize results back concisely and proceed.
+"""
+
 # Output the context additions
 if context:
     output = {
