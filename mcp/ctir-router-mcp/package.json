@@ -1,0 +1,24 @@
+{
+  "name": "ctir-router-mcp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "CTIR MCP server that routes tasks to external LLMs (OpenRouter) without using a Claude proxy",
+  "bin": {
+    "ctir-router-mcp": "dist/index.js"
+  },
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsx watch src/index.ts",
+    "start": "node dist/index.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.8.0",
+    "zod": "^3.22.0"
+  },
+  "devDependencies": {
+    "tsx": "^4.0.0",
+    "typescript": "^5.2.0"
+  }
+}
+

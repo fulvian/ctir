@@ -59,6 +59,8 @@ export class RoutingEngine {
         strategy: "claude_direct",
         confidence: 0.9,
         reasoning: "Task complesso → Sonnet 4 (modello principale)",
+        estimatedTokens: 5000,
+        contextStrategy: 'full'
       };
     }
 
@@ -71,6 +73,8 @@ export class RoutingEngine {
         model: "agentica-org/deepcoder-14b-preview",
         confidence: 0.85,
         reasoning: "Ottimizzazione performance → DeepCoder-14B (Efficiency Champion)",
+        estimatedTokens: 3000,
+        contextStrategy: 'minimal'
       };
     }
 
@@ -82,6 +86,8 @@ export class RoutingEngine {
         model: "qwen/qwen2.5-coder-32b-instruct",
         confidence: 0.8,
         reasoning: "Multi-language/Legacy maintenance → Qwen2.5-Coder-32B",
+        estimatedTokens: 3000,
+        contextStrategy: 'minimal'
       };
     }
 
@@ -93,6 +99,8 @@ export class RoutingEngine {
         model: "openai/gpt-oss-120b",
         confidence: 0.8,
         reasoning: "Rapid prototyping/Debugging → GPT-OSS-120B",
+        estimatedTokens: 3000,
+        contextStrategy: 'minimal'
       };
     }
 
@@ -103,6 +111,8 @@ export class RoutingEngine {
         model: "google/gemini-2.5-pro-experimental",
         confidence: 0.85,
         reasoning: "Research/Complex problems → Gemini 2.5 Pro Experimental",
+        estimatedTokens: 3000,
+        contextStrategy: 'minimal'
       };
     }
 
@@ -113,6 +123,8 @@ export class RoutingEngine {
         model: "qwen/qwen3-coder-480b-a35b-instruct",
         confidence: 0.9,
         reasoning: "Architecture design → Qwen3-Coder-480B (Technical Lead)",
+        estimatedTokens: 3000,
+        contextStrategy: 'minimal'
       };
     }
 
@@ -126,6 +138,8 @@ export class RoutingEngine {
             model: "qwen/qwen3-coder-480b-a35b-instruct",
             confidence: 0.8,
             reasoning: "Local-only mode: Complex task → Qwen3-Coder-480B",
+        estimatedTokens: 3000,
+        contextStrategy: 'minimal'
           };
         }
         
@@ -135,6 +149,8 @@ export class RoutingEngine {
             model: "google/gemini-2.5-pro-experimental",
             confidence: 0.75,
             reasoning: "Local-only mode: Medium-complex task → Gemini 2.5 Pro",
+        estimatedTokens: 3000,
+        contextStrategy: 'minimal'
           };
         }
 
@@ -143,6 +159,8 @@ export class RoutingEngine {
           model: "openai/gpt-oss-120b",
           confidence: 0.7,
           reasoning: "Local-only mode: Simple task → GPT-OSS-120B",
+        estimatedTokens: 3000,
+        contextStrategy: 'minimal'
         };
       }
 
@@ -155,6 +173,8 @@ export class RoutingEngine {
           model: process.env.DEFAULT_DEBUG_MODEL || "qwen2.5-coder:7b",
           confidence: 0.6,
           reasoning: "Local-only mode: CCR fallback per task semplici",
+        estimatedTokens: 3000,
+        contextStrategy: 'minimal'
         };
       }
 
@@ -168,6 +188,8 @@ export class RoutingEngine {
           model,
           confidence: 0.5,
           reasoning: "Local-only mode: MCP fallback",
+        estimatedTokens: 3000,
+        contextStrategy: 'minimal'
         };
       }
 
@@ -176,6 +198,8 @@ export class RoutingEngine {
         strategy: "claude_direct",
         confidence: 0.2,
         reasoning: "Local-only mode: Nessun backend locale disponibile, fallback a Sonnet 4",
+        estimatedTokens: 3000,
+        contextStrategy: 'minimal'
       };
     }
 
@@ -185,6 +209,8 @@ export class RoutingEngine {
         strategy: "claude_direct",
         confidence: 0.7,
         reasoning: "Task non classificato complesso → Sonnet 4",
+        estimatedTokens: 3000,
+        contextStrategy: 'minimal'
       };
     }
 
@@ -194,6 +220,8 @@ export class RoutingEngine {
       model: "openai/gpt-oss-120b",
       confidence: 0.6,
       reasoning: "Task semplice → GPT-OSS-120B (default)",
+        estimatedTokens: 3000,
+        contextStrategy: 'minimal'
     };
   }
 }

@@ -54,6 +54,7 @@ File di riferimento principali:
   - `git submodule update --init --recursive` (oppure `npm run submodules:install`)
 - Setup cc-sessions (hook/statusline):
   - `bash local-development/scripts/setup-cc-sessions.sh`
+  - CTIR esegue anche un bootstrap automatico all'avvio (crea `.claude/hooks`, `sessions/sessions-config.json`, `sessions/tasks/TEMPLATE.md`, `CLAUDE.sessions.md` se mancanti)
 
 Avvio con footer cc-sessions (raccomandato):
 - Requisito: `tmux` installato (macOS: `brew install tmux`)
@@ -62,8 +63,13 @@ Avvio con footer cc-sessions (raccomandato):
   - Pane inferiore: statusline cc-sessions + footer CTIR aggiornati ogni 5s
 
 Alternative (opzionali):
-- `./start-ctir-claude.sh` — avvio senza pannello footer persistente
-- `./start-claude-ctir-only.sh` — forza SOLO OpenRouter (nessuna chiave Anthropic)
+- `./start-ctir-claude.sh` — avvio senza pannello footer persistente (proxy CTIR abilitato)
+- `./start-claude-ctir-only.sh` — forza SOLO OpenRouter via proxy (nessuna chiave Anthropic nella shell)
+- `./start-claude-mcp-only.sh` — nessun proxy: usa la sessione ufficiale di Claude Code e aggiungi MCP per agent esterni
+
+Nota su terminali integrati (Cursor, IDE):
+- Per il layout a due pane è necessario un TTY completo. Avvia il launcher tmux da Terminal.app/iTerm.
+- Se lo esegui da un terminale integrato che non espone pty completi, tmux può fallire (forkpty/device).
 
 Avvio in sviluppo:
 - CTIR: `npm run dev`
@@ -87,6 +93,13 @@ Avvio in sviluppo:
   - `ctir.models`: modelli locali predefiniti
   - `ctir.integrations`: abilitazione cc-sessions/CCR/MCP e lista server MCP (`ctir-ollama-mcp`)
   - `ctir.autoResume`: parametri di backup e timing
+
+Modalità senza proxy (MCP-only):
+- Non impostare `ANTHROPIC_BASE_URL`/`ANTHROPIC_API_URL` nella shell di Claude
+- Aggiungi server MCP:
+  - `mcp/ctir-ollama-mcp` per compiti locali
+  - `mcp/ctir-router-mcp` per routing su OpenRouter (richiede `OPEN_ROUTER_API_KEY`)
+  - Usa `ctir-mcp-config.json` come riferimento per la configurazione
 
 ---
 

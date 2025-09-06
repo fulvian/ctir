@@ -30,11 +30,16 @@ export interface UserPreferences {
 }
 
 export interface TaskExecutionResult {
+  taskId: string;
   status: string;
   message: string;
-  model?: string;
-  success?: boolean;
-  qualityScore?: number;
+  output: string;
+  modelUsed: string;
+  executionTime: number;
+  strategy: string;
+  tokensUsed: number;
+  success: boolean;
+  qualityScore: number;
 }
 
 export interface OrchestrationDecision {
@@ -51,6 +56,7 @@ export class CTIROrchestrationEngine {
   private routingEngine: RoutingEngine;
   private openRouterIntegration: OpenRouterIntegration;
   private ccSessionsIntegration: CCSessionsIntegration;
+  private daicMode: 'discussion' | 'implementation' = 'discussion';
   private activeTasks: Map<string, TaskContext> = new Map();
   private modelPerformance: Map<string, ModelMetrics> = new Map();
 
@@ -60,7 +66,62 @@ export class CTIROrchestrationEngine {
     this.openRouterIntegration = new OpenRouterIntegration();
     this.ccSessionsIntegration = new CCSessionsIntegration();
     
-    logger.info("CTIR Orchestration Engine initialized");
+    // Initialize DAIC mode from cc-sessions
+    this.initializeDAICMode();
+    
+    logger.info("CTIR Orchestration Engine initialized with cc-sessions integration");
+  }
+
+  /**
+   * Initialize DAIC mode from cc-sessions
+   */
+  private async initializeDAICMode(): Promise<void> {
+    try {
+      const mode = await this.ccSessionsIntegration.getDAICMode();
+      this.daicMode = mode.includes('Discussion') ? 'discussion' : 'implementation';
+      logger.info(`DAIC mode initialized: ${this.daicMode}`);
+    } catch (error) {
+      logger.warn("Failed to initialize DAIC mode, defaulting to discussion", { error });
+    }
+  }
+
+  /**
+   * Check if tool should be blocked based on DAIC mode
+   */
+  async checkToolBlocking(toolName: string, toolInput: any): Promise<{ blocked: boolean; reason?: string }> {
+    return await this.ccSessionsIntegration.shouldBlockTool(toolName, toolInput);
+  }
+
+  /**
+   * Toggle DAIC mode
+   */
+  async toggleDAICMode(): Promise<string> {
+    const newMode = await this.ccSessionsIntegration.toggleDAICMode();
+    this.daicMode = newMode.includes('Discussion') ? 'discussion' : 'implementation';
+    logger.info(`DAIC mode toggled to: ${this.daicMode}`);
+    return newMode;
+  }
+
+  /**
+   * Get current DAIC mode
+   */
+  getDAICMode(): string {
+    return this.daicMode === 'discussion' ? 'Discussion Mode' : 'Implementation Mode';
+  }
+
+  /**
+   * Generate statusline for Claude Code
+   */
+  async generateStatusline(context: any): Promise<string> {
+    return await this.ccSessionsIntegration.generateStatusline(context);
+  }
+
+  /**
+   * Set current task with branch enforcement
+   */
+  async setCurrentTask(taskName: string, branchName: string, services: string[] = []): Promise<void> {
+    await this.ccSessionsIntegration.setCurrentTask(taskName, branchName, services);
+    logger.info(`Current task set: ${taskName} on branch ${branchName}`);
   }
 
   /**
@@ -464,16 +525,6 @@ export interface PreparedContext {
   modelSpecific: any;
 }
 
-export interface TaskExecutionResult {
-  taskId: string;
-  success: boolean;
-  output: string;
-  modelUsed: string;
-  executionTime: number;
-  strategy: string;
-  tokensUsed: number;
-  qualityScore: number;
-}
 
 export interface ModelMetrics {
   totalExecutions: number;

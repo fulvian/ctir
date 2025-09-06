@@ -8,6 +8,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **MCP-only Mode (no proxy, sessione ufficiale Claude Code)**
+  - Nuovo MCP server: `mcp/ctir-router-mcp` per instradare subtasks verso OpenRouter senza utilizzare proxy Anthropic
+    - Tool: `openrouter_chat(messages, model?, temperature?, max_tokens?)`
+    - Tool: `route_task(description, difficulty?, risk?, strategyHint?, instruction?)` con selezione modello intelligente (technical/prototyping/research/multilang/efficiency)
+  - Script di avvio: `start-claude-mcp-only.sh` (non modifica variabili Anthropic, stampa config MCP pronta)
+  - Generatore config: `scripts/generate-claude-mcp-config.sh` (costruisce i server MCP, produce `generated/claude-mcp-config.json` con percorsi assoluti e copia in clipboard quando possibile)
+  - NPM scripts: `mcp:export-config`, aggiornati `mcp:install`/`mcp:build` per includere `ctir-router-mcp`
+  - Config aggiornata: `ctir-mcp-config.json` include `ctir-router-mcp` (usa `OPEN_ROUTER_API_KEY`)
+  - Documentazione aggiornata: README e guida (`docs/guida_ctir.md`) con sezione “Modalità MCP-only (nessun proxy, sessione ufficiale Claude)”
+  
+  - **Smart Launcher con fallback automatico**
+    - Nuovo script: `start-claude-smart.sh`
+      - Avvia Claude in MCP-only e monitora il limite (“5-hour limit reached”)
+      - Al limite, commuta automaticamente al proxy CTIR e rilancia `claude` con `ANTHROPIC_BASE_URL=http://localhost:3001`
+      - Compatibilità macOS (gestione automatica del flag `script -F`)
+
 - macOS Keychain secrets hydration for missing env keys
   - `src/utils/secrets.ts` reads `CTIR_CLAUDE_API_KEY` and `CTIR_OPEN_ROUTER_API_KEY` from Keychain on macOS
   - Bootstrap wired in `src/index.ts` via `hydrateSecretsFromOS()`
@@ -208,6 +224,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **UPDATED**: CTIRStatus interface to include modern session management fields
 - **UPDATED**: Core engine to use ModernSessionManager instead of old monitoring
 - **UPDATED**: CTIR Proxy to expose cc-sessions management endpoints and improved diagnostics
+  
+  - **OpenRouter-only (MCP-only) hardening**
+    - Rimozione riferimenti operativi a Ollama nel flusso MCP-only
+    - `start-claude-mcp-only.sh` aggiornato per mostrare solo `ctir-router-mcp`
+    - `scripts/setup-claude-mcp-cli.sh` ora registra automaticamente solo `ctir-router-mcp` via `claude mcp add`
+    - `scripts/generate-claude-mcp-config.sh` genera una config MCP minimale solo per `ctir-router-mcp`
+    - Fix compatibilità macOS per monitoraggio PTY nel launcher smart
+
+### Removed
+- Riferimenti e auto‑setup per `ctir-ollama-mcp` nel percorso MCP‑only (server locale deprecato nel flusso principale)
 
 ### Fixed
 - **PERFORMANCE**: Replaced problematic Ollama TypeScript library with direct REST API calls

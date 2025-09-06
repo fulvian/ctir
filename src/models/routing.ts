@@ -5,6 +5,8 @@ export type RoutingStrategy =
   | "openrouter_research"     // Gemini 2.5 Pro - Problem Solver & Research
   | "openrouter_multilang"    // Qwen2.5-Coder-32B - Multi-Language Developer
   | "openrouter_efficiency"   // DeepCoder-14B - Efficiency Champion
+  | "ccr_local"               // CCR Local Model
+  | "mcp_delegate"            // MCP Server Delegation
   | "hybrid_approach"         // Approccio ibrido multi-modello
   | "fallback_mode";          // Modalità fallback
 

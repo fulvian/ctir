@@ -1,8 +1,8 @@
 {
-  "status": "active",
-  "fallbackMode": false,
-  "lastUpdate": "2025-09-05T23:04:17.134Z",
-  "mcpAvailable": true,
+  "status": "fallback_mode",
+  "fallbackMode": true,
+  "lastUpdate": "2025-09-06T19:13:48.726Z",
+  "mcpAvailable": false,
   "ollamaAvailable": true,
   "sessionStart": "2025-09-05T16:33:06.082Z",
   "tokenLimitReached": false,
@@ -11,9 +11,9 @@
     "forceMCP": true,
     "message": "Near token limit - use local models when possible"
   },
-  "sessionState": "active",
+  "sessionState": "fallback_mode",
   "modernSessionManager": true,
-  "reason": "Session exceeded 5-hour limit",
+  "reason": "Claude Code not detected or confidence too low",
   "openRouterAvailable": true,
-  "claudeCodeActive": true
+  "claudeCodeActive": false
 }

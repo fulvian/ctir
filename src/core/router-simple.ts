@@ -13,6 +13,8 @@ export class SimpleRoutingEngine {
         strategy: "ccr_local",
         confidence: 0.9,
         reasoning: "Task semplice → Ollama locale (veloce e gratuito)",
+        estimatedTokens: 3000,
+        contextStrategy: 'minimal'
       };
     }
 
@@ -22,6 +24,8 @@ export class SimpleRoutingEngine {
         strategy: "openrouter_prototyping", 
         confidence: 0.8,
         reasoning: "Task medio → GPT-OSS-120B (rapid prototyping)",
+        estimatedTokens: 3000,
+        contextStrategy: 'minimal'
       };
     }
 
@@ -30,6 +34,8 @@ export class SimpleRoutingEngine {
       strategy: "claude_direct",
       confidence: 0.85,
       reasoning: "Task complesso → Claude Sonnet",
+        estimatedTokens: 3000,
+        contextStrategy: 'minimal'
     };
   }
 }

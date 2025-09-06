@@ -227,24 +227,44 @@ Ripeti con un plist analogo per `mcp/ctir-ollama-mcp/dist/index.js`.
 
 ## 4) Utilizzo
 
-Attualmente (MVP):
-- CTIR esegue bootstrap, carica configurazioni e prepara timing per l’auto‑resume.
-- Routing/classificazione sono implementati come libreria interna (non ancora esposta via API).
-- MCP interno fornisce tool utilizzabili da client MCP (Claude, Cursor, Windsurf, ecc.).
+### 4.1 Avvio consigliato (footer cc-sessions persistente)
 
-### 4.1 Avviare i processi
+Requisito: `tmux` installato (macOS: `brew install tmux`).
 
 ```bash
-# CTIR
-npm run start            # (o npm run dev in sviluppo)
-
-# MCP
-npm run mcp:start        # (o npm run mcp:dev)
-# Health check
-npm run mcp:health
+./start-ctir-claude-footer.sh
 ```
 
-### 4.2 Integrare MCP con un client
+- Crea una sessione unica con due pane:
+  - Pane superiore: Claude CLI instradato via CTIR (nessuna API key nella shell)
+  - Pane inferiore: statusline cc-sessions + footer CTIR aggiornati ogni 5s
+- Nota: eseguire da un terminale completo (Terminal/iTerm). I terminali integrati (Cursor) spesso non forniscono pty compatibili con tmux.
+
+### 4.2 Avvio semplice (senza footer persistente)
+
+```bash
+./start-ctir-claude.sh
+```
+
+- Avvia CTIR + Claude senza pannello footer. Il launcher imposta `ANTHROPIC_BASE_URL=http://localhost:3001` e fa `unset ANTHROPIC_API_KEY` per evitare conflitti.
+
+### 4.3 Solo OpenRouter (nessuna chiave Anthropic)
+
+```bash
+./start-claude-ctir-only.sh
+```
+
+- Forza tutte le richieste su OpenRouter. In `.env` lascia vuota/assente `CLAUDE_API_KEY` e imposta `OPEN_ROUTER_API_KEY`.
+
+### 4.4 Check rapidi
+
+```bash
+curl -s http://localhost:3001/health
+curl -s http://localhost:3001/model-indicator | jq -r '.indicator'
+./test-ctir-proxy.sh
+```
+
+### 4.5 Integrare MCP con un client
 
 Esempio di configurazione MCP client (VS Code / Cursor):
 
@@ -292,12 +312,32 @@ Una volta attivo, il client MCP elencherà gli strumenti:
 - `generate_unit_tests`
 - `format_code`
 
-### 4.3 CCR e cc-sessions (stato)
+### 4.6 Modalità MCP-only (nessun proxy, sessione ufficiale Claude)
+
+Quando vuoi rimanere al 100% nel contesto ufficiale della sessione Claude Code (senza passare dal proxy CTIR) e delegare a LLM esterni come agent MCP:
+
+- Avvia lo script: `./start-claude-mcp-only.sh` (non modifica variabili Anthropic)
+- In Claude Code aggiungi due server MCP:
+  - `ctir-ollama-mcp` → strumenti locali (Ollama)
+  - `ctir-router-mcp` → routing su OpenRouter (imposta `OPEN_ROUTER_API_KEY` nelle env del server)
+- Continua a usare cc-sessions per task, memoria e statusline; Sonnet 4 resta il modello principale della chat
+- Per compiti ad alto costo/complessità, invoca uno strumento MCP e lascia che `ctir-router-mcp` scelga e chiami il modello più adatto su OpenRouter
+
+Vantaggi:
+- Nessuna necessità di chiavi Anthropic nella tua shell o proxy
+- Mantieni tutte le funzionalità ufficiali di Claude Code e cc-sessions
+- Puoi combinare agent locali (Ollama) e cloud (OpenRouter) come sub-agent
+
+Strumenti disponibili aggiuntivi (router):
+- `openrouter_chat(messages, model?, temperature?, max_tokens?)`
+- `route_task(description, difficulty?, risk?, strategyHint?, instruction?)`
+
+### 4.7 CCR e cc-sessions (stato)
 
 - I moduli `src/integrations/ccr.ts` e `src/integrations/cc-sessions.ts` sono attualmente stub.
 - Per instradare task reali attraverso CCR o cc-sessions è necessario completare le integrazioni.
 
-### 4.4 Controlli iniziali e fallback
+### 4.8 Controlli iniziali e fallback
 
 All’avvio CTIR esegue controlli e imposta il routing di conseguenza:
 - Node.js >= 18 (warning se inferiore)

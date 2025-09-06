@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "ctir-router-mcp": {
+      "command": "node",
+      "args": ["/Users/fulvioventura/Desktop/ctir/mcp/ctir-router-mcp/dist/index.js"],
+      "env": {
+        "OPEN_ROUTER_API_KEY": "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"
+      }
+    }
+  }
+}

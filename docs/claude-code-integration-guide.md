@@ -3,6 +3,15 @@
 
 ## Quick Integration
 
+### Recommended: Persistent Footer (tmux)
+Requires `tmux` (macOS: `brew install tmux`).
+
+```bash
+./start-ctir-claude-footer.sh
+```
+
+This launches Claude CLI (top pane) and a persistent cc-sessions statusline + CTIR footer (bottom pane). Use a full terminal (Terminal/iTerm), not an embedded one.
+
 ### Method 1: Direct Command in Claude Code
 Run this command in Claude Code to see the current model:
 
@@ -75,6 +84,20 @@ watch -n 5 './scripts/claude-code-ctir-indicator.sh show'
 # Direct API access
 curl -s http://localhost:3001/model-indicator | jq -r '.indicator'
 ```
+
+## Persistent Proxy Configuration
+
+Force Claude CLI to always route via CTIR proxy:
+
+```bash
+export ANTHROPIC_BASE_URL="http://localhost:3001"
+export ANTHROPIC_API_URL="http://localhost:3001"  # compatibility
+unset ANTHROPIC_API_KEY                            # avoid auth conflicts
+claude /logout                                     # decline API key prompt
+claude
+```
+
+Note: The Anthropic CLI respects `ANTHROPIC_BASE_URL`. Keeping `ANTHROPIC_API_KEY` unset prevents bypassing the proxy.
 
 ## Example Outputs
 

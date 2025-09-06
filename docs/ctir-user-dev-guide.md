@@ -42,6 +42,7 @@ CTIR leggerà prima `.env`, poi **integra** i segreti mancanti dal Keychain.
 bash local-development/scripts/setup-cc-sessions.sh
 ```
 Installa i hook Python, lo script `daic`, la statusline e i file di stato in `.claude/`.
+Nota: CTIR esegue anche un bootstrap automatico all'avvio. Se mancano i file chiave di cc-sessions nella cartella progetto (es. `.claude/hooks/statusline-script.sh`, `sessions/sessions-config.json`, `sessions/tasks/TEMPLATE.md`, `CLAUDE.sessions.md`), CTIR li crea/copre da template disponibili nel submodule `cc-sessions`.
 
 ## 4) Avvio e utilizzo (Utenti)
 
