@@ -534,6 +534,35 @@ Tutte le 5 fasi principali del piano di rifondazione sono state implementate con
 - ✅ **Tool Schema**: Schema tool conforme alle specifiche Anthropic
 - ✅ **Message Format**: Formato messaggi conforme alle best practices
 
+### **🎯 Gestione Limiti Claude Code Completata**
+
+#### **Limiti Implementati (Piano Pro)**
+- ✅ **Limiti Sessione**: 10-40 prompt ogni 5 ore (media 25)
+- ✅ **Limiti Settimanali**: 40-80 ore Sonnet 4 per settimana (media 60)
+- ✅ **Limiti Token**: 200.000 token per sessione
+- ✅ **Finestra Contesto**: 200.000 token (~150.000 parole)
+- ✅ **Reset Automatico**: Ogni 5 ore per sessione, ogni 7 giorni per settimanali
+
+#### **Componenti Gestione Limiti**
+- ✅ **ClaudeCodeLimitsManager**: Gestore completo limiti Claude Code
+- ✅ **UsageMetrics**: Tracking utilizzo sessioni e settimanali
+- ✅ **LimitStatus**: Monitoraggio stato limiti in tempo reale
+- ✅ **Token Estimation**: Stima automatica consumo token per task
+- ✅ **Reset Scheduling**: Calcolo automatico prossimi reset
+
+#### **Integrazione Sonnet4Orchestrator**
+- ✅ **Pre-Task Validation**: Verifica limiti prima di eseguire task
+- ✅ **Token Monitoring**: Monitoraggio continuo utilizzo token
+- ✅ **Limit Reporting**: Report dettagliati stato limiti
+- ✅ **Auto-Fallback**: Gestione automatica quando limiti raggiunti
+- ✅ **Reset Time Calculation**: Calcolo automatico prossimi reset
+
+#### **Project Scheduler Aggiornato**
+- ✅ **5-Hour Reset Windows**: Scheduler allineato ai limiti 5 ore
+- ✅ **Optimal Timing**: Calcolo automatico tempi ottimali per reset
+- ✅ **Session Management**: Gestione automatica finestre sessione
+- ✅ **Limit-Aware Scheduling**: Scheduling consapevole dei limiti
+
 ---
 *Documento creato: 2025-01-XX*
 *Ultimo aggiornamento: 2025-01-XX*

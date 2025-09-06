@@ -41,12 +41,40 @@ export class ProjectScheduler {
     this.startScheduler();
   }
 
+  /**
+   * Calcola il prossimo reset della sessione (ogni 5 ore)
+   * Basato sui limiti ufficiali Claude Code Pro (10-40 prompt ogni 5 ore)
+   */
+  private calculateNextResetTime(): Date {
+    const now = new Date();
+    const hoursSinceMidnight = now.getHours();
+    
+    // Calcola il prossimo slot di 5 ore (00:00, 05:00, 10:00, 15:00, 20:00)
+    const nextResetHour = Math.ceil(hoursSinceMidnight / 5) * 5;
+    
+    const resetTime = new Date(now);
+    resetTime.setHours(nextResetHour, 0, 0, 0);
+    
+    // Se il prossimo reset è domani
+    if (nextResetHour >= 24) {
+      resetTime.setDate(resetTime.getDate() + 1);
+      resetTime.setHours(0, 0, 0, 0);
+    }
+    
+    return resetTime;
+  }
+
   async scheduleResume(
     projectPath: string,
     resumeTime: Date,
     reason: string,
     data?: Record<string, any>
   ): Promise<string> {
+    
+    // Se non è specificato un tempo, usa il prossimo reset di sessione (5 ore)
+    if (!resumeTime) {
+      resumeTime = this.calculateNextResetTime();
+    }
     
     const eventId = `resume-${projectPath}-${Date.now()}`;
     
@@ -56,13 +84,16 @@ export class ProjectScheduler {
       eventType: 'resume',
       scheduledTime: resumeTime,
       description: `Resume project: ${reason}`,
-      data,
+      data: {
+        reason,
+        ...data
+      },
       executed: false
     };
     
     this.scheduleEvents.set(eventId, event);
     
-    this.logger.log(`📅 Scheduled resume for ${projectPath} at ${resumeTime.toISOString()}`);
+    this.logger.log(`📅 Scheduled resume for ${projectPath} at ${resumeTime.toISOString()} (Claude Code reset: 5h limit)`);
     
     return eventId;
   }

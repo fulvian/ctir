@@ -2,6 +2,7 @@
 import { ProjectContext } from './project-detector';
 import { TaskClassification, RoutingStrategy, TaskCategory, RiskLevel } from './task-classifier';
 import { AnthropicClient, AnthropicClientFactory, TaskContext, Sonnet4Response } from '../integrations/anthropic-client';
+import { ClaudeCodeLimitsManager } from './claude-limits-manager';
 
 export interface TaskResult {
   success: boolean;
@@ -24,6 +25,7 @@ export interface OrchestrationMetrics {
 export class Sonnet4Orchestrator {
   private logger = console; // TODO: Replace with proper logger
   private anthropicClient: AnthropicClient;
+  private limitsManager: ClaudeCodeLimitsManager;
   private metrics: OrchestrationMetrics = {
     totalTasks: 0,
     tasksByStrategy: {} as Record<RoutingStrategy, number>,
@@ -32,8 +34,9 @@ export class Sonnet4Orchestrator {
     totalTokensUsed: 0
   };
 
-  constructor(anthropicApiKey: string) {
+  constructor(anthropicApiKey: string, planType: 'pro' | 'max' | 'max-plus' = 'pro') {
     this.anthropicClient = AnthropicClientFactory.createFromEnv();
+    this.limitsManager = new ClaudeCodeLimitsManager(planType);
   }
 
   async handleTask(task: string, context: ProjectContext): Promise<TaskResult> {
@@ -41,6 +44,27 @@ export class Sonnet4Orchestrator {
     this.logger.log(`🎭 Sonnet 4 Orchestrator handling task: ${task.substring(0, 100)}...`);
     
     try {
+      // Verifica limiti prima di procedere
+      const estimatedTokens = this.estimateTaskTokens(task, context);
+      const canExecute = this.limitsManager.canExecuteTask(estimatedTokens, 1);
+      
+      if (!canExecute) {
+        const limitStatus = this.limitsManager.getLimitStatus();
+        this.logger.warn(`⚠️ Limite Claude Code raggiunto: ${limitStatus.recommendations.join(', ')}`);
+        
+        return {
+          success: false,
+          error: `Limite Claude Code raggiunto. ${limitStatus.recommendations.join(', ')}`,
+          agentUsed: 'sonnet4-orchestrator',
+          tokensUsed: 0,
+          executionTime: Date.now() - startTime,
+          metadata: {
+            limitStatus,
+            nextResetTime: this.limitsManager.getOptimalResetTime()
+          }
+        };
+      }
+      
       // 1. Classify task
       const { TaskClassifier } = await import('./task-classifier');
       const classifier = new TaskClassifier();
@@ -49,7 +73,10 @@ export class Sonnet4Orchestrator {
       // 2. Route based on classification
       const result = await this.routeTask(task, classification, context);
       
-      // 3. Update metrics
+      // 3. Registra utilizzo nei limiti
+      this.limitsManager.recordPromptUsage(result.tokensUsed, classification.complexity);
+      
+      // 4. Update metrics
       this.updateMetrics(classification.recommendedStrategy, result, Date.now() - startTime);
       
       this.logger.log(`✅ Task completed using ${result.agentUsed} (${result.executionTime}ms)`);
@@ -65,6 +92,36 @@ export class Sonnet4Orchestrator {
         executionTime: Date.now() - startTime
       };
     }
+  }
+
+  /**
+   * Stima i token necessari per un task
+   */
+  private estimateTaskTokens(task: string, context: ProjectContext): number {
+    // Stima basica: ~4 caratteri per token
+    const taskTokens = Math.ceil(task.length / 4);
+    
+    // Aggiungi token per il contesto del progetto
+    const contextTokens = Math.ceil(context.projectPath.length / 4);
+    
+    // Aggiungi token per la complessità del progetto
+    const complexityTokens = context.projectType === 'python' ? 500 : 300;
+    
+    return taskTokens + contextTokens + complexityTokens;
+  }
+
+  /**
+   * Ottiene il report dei limiti attuali
+   */
+  getLimitsReport(): string {
+    return this.limitsManager.getLimitsReport();
+  }
+
+  /**
+   * Ottiene lo stato dei limiti
+   */
+  getLimitsStatus() {
+    return this.limitsManager.getLimitStatus();
   }
 
   private async routeTask(
