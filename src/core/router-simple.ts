@@ -35,14 +35,6 @@ export class SimpleRoutingEngine {
             estimatedTokens: 3000,
             contextStrategy: 'minimal'
           };
-        case TaskCategory.SECURITY_AUDIT:
-          return {
-            strategy: "openrouter_research",
-            confidence: 0.75,
-            reasoning: "Analisi/ricerca → modello research OpenRouter",
-            estimatedTokens: 3000,
-            contextStrategy: 'minimal'
-          };
         default:
           // Prototyping di default per task medi
           if (complexity < 0.6) {

@@ -1,40 +1,27 @@
-import { execFileSync } from 'child_process';
-import os from 'os';
+import { logger } from "@/utils/logger";
 
-function isMacOS(): boolean {
-  return os.platform() === 'darwin';
-}
+// Private store for the hydrated secret
+let openRouterApiKey: string | undefined;
 
-function readFromMacKeychain(service: string, account: string): string | null {
-  try {
-    const out = execFileSync('security', ['find-generic-password', '-s', service, '-a', account, '-w'], {
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'ignore']
-    });
-    const val = out.trim();
-    return val.length > 0 ? val : null;
-  } catch {
-    return null;
+/**
+ * Reads secrets from the environment variables and stores them in a private module-level variable.
+ * This should be called once at application startup.
+ */
+export function hydrateSecrets() {
+  openRouterApiKey = process.env.OPEN_ROUTER_API_KEY?.trim();
+
+  if (openRouterApiKey) {
+    const masked = `${openRouterApiKey.slice(0, 12)}...${openRouterApiKey.slice(-4)}`;
+    logger.info(`✅ OpenRouter API Key loaded successfully. Masked: ${masked}`);
+  } else {
+    logger.error(`❌ CRITICAL: OPEN_ROUTER_API_KEY not found in environment. OpenRouter will not work.`);
   }
 }
 
 /**
- * Populate process.env secrets from OS keychain if missing.
- * - macOS: Keychain Access via `security` CLI
- * - Others: no-op (fallback remains .env)
+ * Securely retrieves the hydrated OpenRouter API key.
+ * @returns The API key, or undefined if not found.
  */
-export function hydrateSecretsFromOS(): void {
-  if (!isMacOS()) return;
-  const account = process.env.USER || 'ctir';
-
-  if (!process.env.CLAUDE_API_KEY) {
-    const val = readFromMacKeychain('CTIR_CLAUDE_API_KEY', account);
-    if (val) process.env.CLAUDE_API_KEY = val;
-  }
-
-  if (!process.env.OPEN_ROUTER_API_KEY) {
-    const val = readFromMacKeychain('CTIR_OPEN_ROUTER_API_KEY', account);
-    if (val) process.env.OPEN_ROUTER_API_KEY = val;
-  }
+export function getOpenRouterKey(): string | undefined {
+  return openRouterApiKey;
 }
-

@@ -2,12 +2,13 @@ import { loadEnvConfig } from "@/utils/config";
 import { logger } from "@/utils/logger";
 import { CTIRCore } from "@/core/engine";
 import { setupMetricsServer } from "@/utils/metrics";
-import { hydrateSecretsFromOS } from "@/utils/secrets";
+import { hydrateSecrets } from "@/utils/secrets"; // Import the new function
 
 async function main() {
   // Load .env, then hydrate any missing secrets from OS keychain (macOS)
   loadEnvConfig();
-  hydrateSecretsFromOS();
+  hydrateSecrets(); // Hydrate secrets at the very beginning
+
   logger.info("Starting CTIR...");
   const core = new CTIRCore();
   await core.start();
